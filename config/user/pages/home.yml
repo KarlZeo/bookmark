@@ -50,6 +50,10 @@ categories:
         url: https://nyaa.si
         description: Nyaa
         icon: fas fa-icons
+      - name: ACG.RIP
+        url: https://acg.rip/
+        description: ACG.RIP
+        icon: fas fa-icons
       - name: anibt
         url: https://anibt.net/
         description: anibt
@@ -140,10 +144,6 @@ categories:
       - name: Ani Anime
         url: https://openani.an-i.workers.dev/
         description: Ani Anime
-        icon: fas fa-icons
-      - name: 2026年10月新番表
-        url: https://acgsecrets.hk/bangumi/202610/
-        description: 2026年10月新番表
         icon: fas fa-icons
       - name: 2027年01月新番表
         url: https://acgsecrets.hk/bangumi/202701/
