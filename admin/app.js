@@ -1,4 +1,16 @@
 'use strict';
+// favicon 加载失败时回退到首字母。用捕获阶段事件委托代替内联 onerror,
+// 以便 CSP script-src 不再需要 'unsafe-inline'(error 事件不冒泡,必须捕获)。
+document.addEventListener(
+  'error',
+  function (event) {
+    var img = event.target;
+    if (img && img.tagName === 'IMG' && img.dataset && img.dataset.faviconFallback) {
+      img.replaceWith(document.createTextNode(img.dataset.faviconFallback));
+    }
+  },
+  true
+);
 
 /* ============================================================
    menav 动态后台管理前端(形态二)
@@ -137,7 +149,8 @@ function isNotFound(r) {
 
 async function api(method, path, body, etagOverride) {
   const opts = { method, credentials: 'include', headers: {} };
-  const mutation = method !== 'GET' && path !== '/api/rebuild';
+  // /api/rebuild 不参与内容版本校验，带 force=1 查询串时也一样。
+  const mutation = method !== 'GET' && path.split('?')[0] !== '/api/rebuild';
   if (mutation && mutationPending)
     return { ok: false, status: 409, error: 'busy', detail: '请等待当前保存完成' };
   if (mutation) {
@@ -580,7 +593,7 @@ function faviconHtml(s) {
     return (
       '<span class="site-favicon"><img src="' +
       esc(imgSrc) +
-      '" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode(this.dataset.fallback))" data-fallback="' +
+      '" alt="" loading="lazy" data-favicon-fallback="' +
       fallback +
       '" /></span>'
     );
@@ -1492,19 +1505,25 @@ async function delSite(id) {
 }
 
 /* ---------- 立即发布 ---------- */
-async function publish() {
+async function publish(force = false) {
   const btn = document.getElementById('btn-publish');
+  const forceBtn = document.getElementById('btn-force-rebuild');
   btn.disabled = true;
-  btn.textContent = '发布中…';
+  if (forceBtn) forceBtn.disabled = true;
+  btn.textContent = force ? '重建中…' : '发布中…';
   try {
-    const r = await api('POST', '/api/rebuild');
+    const r = await api('POST', force ? '/api/rebuild?force=1' : '/api/rebuild');
     if (r.ok) {
       toast(
         r.queued
-          ? '已开始构建，发布状态将自动更新'
+          ? force
+            ? '已开始强制重建，发布状态将自动更新'
+            : '已开始构建，发布状态将自动更新'
           : r.pending
             ? '已有构建正在进行，新修改将随后发布'
-            : '当前没有待发布变更',
+            : force
+              ? '当前没有需要重建的内容'
+              : '当前没有待发布变更',
         'success'
       );
     } else if (r.status === 501 && r.detail) {
@@ -1514,9 +1533,18 @@ async function publish() {
     }
   } finally {
     btn.disabled = false;
+    if (forceBtn) forceBtn.disabled = false;
     btn.textContent = '立即发布';
     await loadPublishStatus();
   }
+}
+
+function forceRebuild() {
+  openConfirmDialog(
+    '强制重建会在内容没有变化时也创建 Pages 构建，用于让新的站点代码生效。\n构建期间公开站仍显示上一版本，确定继续？',
+    () => publish(true),
+    '确认强制重建'
+  );
 }
 
 function relTime(iso) {
@@ -1938,6 +1966,61 @@ function showPage(page) {
 
 function showDataPage() {
   showPage('data');
+  loadHistory();
+}
+
+/* ---------- 历史快照与一键回滚 ---------- */
+async function loadHistory() {
+  const box = document.getElementById('history-list');
+  if (!box) return;
+  const r = await api('GET', '/api/history');
+  if (!r.ok) {
+    box.textContent = '历史快照暂不可用：' + writeErr(r);
+    return;
+  }
+  const items = Array.isArray(r.data) ? r.data : [];
+  if (!items.length) {
+    box.textContent = '暂无历史快照（导入备份或书签替换前会自动保存）。';
+    return;
+  }
+  box.innerHTML = items
+    .map(
+      (item) =>
+        '<p class="field-hint">#' +
+        item.id +
+        ' · 版本 ' +
+        item.revision +
+        ' · ' +
+        esc(item.reason) +
+        ' · ' +
+        esc(new Date(item.createdAt).toLocaleString()) +
+        ' <button type="button" class="btn btn-sm" data-action="history-rollback" data-id="' +
+        item.id +
+        '">回滚到此快照</button></p>'
+    )
+    .join('');
+}
+
+async function rollbackHistory(id) {
+  const r = await api('POST', '/api/history/' + encodeURIComponent(id) + '/rollback', {});
+  if (!r.ok) {
+    toast('回滚失败：' + writeErr(r), 'error');
+    return;
+  }
+  const publish = r.publish || {};
+  if (publish.wired === false) {
+    toast('已恢复快照，发布服务未配置，公开站未更新', 'success');
+  } else if (publish.ok === false) {
+    toast('已恢复快照，但发布触发失败：' + (publish.error || '请稍后在后台重试发布'), 'error');
+  } else {
+    toast('已恢复快照并触发发布，发布状态将自动更新', 'success');
+  }
+  settingsCache = null;
+  settingsEtag = null;
+  if (r.etag) stateEtag = r.etag;
+  await loadState({ silent: true });
+  await loadHistory();
+  loadPublishStatus();
 }
 
 function showTreePage() {
@@ -2316,6 +2399,9 @@ function bindEvents() {
       case 'publish':
         await publish();
         break;
+      case 'force-rebuild':
+        forceRebuild();
+        break;
       case 'import':
       case 'open-import':
         openImport();
@@ -2349,6 +2435,16 @@ function bindEvents() {
         break;
       case 'seed':
         openSeedImport();
+        break;
+      case 'history-refresh':
+        await loadHistory();
+        break;
+      case 'history-rollback':
+        openConfirmDialog(
+          '确定回滚到历史快照 #' + btn.dataset.id + '？当前内容会先自动备份，恢复后将触发发布。',
+          () => rollbackHistory(btn.dataset.id),
+          '确认回滚'
+        );
         break;
       case 'add-page':
         openPageForm(null);

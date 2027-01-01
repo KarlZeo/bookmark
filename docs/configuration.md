@@ -1,4 +1,4 @@
-# MeNav 配置目录
+# 配置指南
 
 ## 目录
 
@@ -34,11 +34,13 @@ config/
 │       ├── common.yml   # 示例：默认首页（navigation 第一项）
 │       ├── projects.yml # 项目页
 │       ├── articles.yml # 文章页
+│       ├── content.yml  # Markdown 内容页
 │       └── bookmarks.yml # 书签页
 └── user/               # 用户配置目录（覆盖默认配置）
     ├── site.yml        # 用户自定义网站配置（含导航配置）
     └── pages/          # 用户自定义页面配置
         ├── common.yml  # 示例：与 navigation 第一项对应
+        ├── content.yml # Markdown 内容页
         └── ...
 ```
 
@@ -57,9 +59,9 @@ MeNav 配置系统采用"完全替换"策略（不合并），按以下优先级
 
 1. **首次使用**：运行 `npm run init-config`，从 `config/_default/` 初始化一套完整的 `config/user/`，再按需修改。
 2. **字段与结构的权威参考**：
-   - 全局配置：[`_default/site.yml`](_default/site.yml)
-   - 页面配置：[`_default/pages/`](_default/pages/)
-3. **多层级嵌套书签示例**：[`_default/pages/bookmarks.yml`](_default/pages/bookmarks.yml)（包含2层、3层、4层结构示例；`subgroups` 可参考下方说明或由导入脚本生成）
+   - 全局配置：[`_default/site.yml`](../config/_default/site.yml)
+   - 页面配置：[`_default/pages/`](../config/_default/pages/)
+3. **多层级嵌套书签示例**：[`_default/pages/bookmarks.yml`](../config/_default/pages/bookmarks.yml)（包含2层、3层、4层结构示例；`subgroups` 可参考下方说明或由导入脚本生成）
 
 ## 模块化配置文件
 
@@ -83,6 +85,7 @@ MeNav 配置系统采用"完全替换"策略（不合并），按以下优先级
 - `common.yml`: 示例首页（本质上是普通页面；首页由 navigation 第一项决定，不要求必须叫 home）
 - `projects.yml`: 项目展示配置
 - `articles.yml`: 文章列表配置
+- `content.yml`: Markdown 内容页
 - `bookmarks.yml`: 书签页面配置
 - 其他自定义页面配置（可按需新增/删除；与 `site.yml -> navigation[].id` 对应）
 
@@ -90,23 +93,25 @@ MeNav 配置系统采用"完全替换"策略（不合并），按以下优先级
 
 本章节用于补齐"怎么配才是对的"这类细节说明。为了避免示例长期过时，字段与结构的权威参考始终以默认配置为准：
 
-- 全局配置：[`_default/site.yml`](_default/site.yml)
-- 页面配置：[`_default/pages/`](_default/pages/)
+- 全局配置：[`_default/site.yml`](../config/_default/site.yml)
+- 页面配置：[`_default/pages/`](../config/_default/pages/)
 
 ### site.yml 常用字段
 
-`site.yml` 会经过 `src/lib/config/schema/site.ts` 校验；字段类型与可选值以 schema 和默认配置保持一致。schema 覆盖的顶层字段包括：`title`、`description`、`keywords`、`author`、`favicon`、`logo_text`、`logo`、`footer`、`admin_url`、`icons`、`security`、`theme`、`fonts`、`profile`、`rss`、`github`、`social`、`navigation`。常用项如下：
+`site.yml` 会经过 `src/lib/config/schema/site.ts` 校验；字段类型与可选值以 schema 和默认配置保持一致。schema 覆盖的顶层字段包括：`title`、`description`、`keywords`、`author`、`favicon`、`logo_text`、`logo`、`footer`、`url`、`og`、`admin_url`、`icons`、`security`、`theme`、`fonts`、`profile`、`rss`、`github`、`social`、`navigation`。常用项如下：
 
 1. **基础信息**
    - `title`、`description`、`keywords`、`author`：字符串，用于站点标题、描述、关键词与署名
    - `favicon`、`logo_text`、`logo`、`footer`：字符串（`logo` 也可为 `null`），用于站点图标、Logo 文本和页脚
+   - `url`：可选的站点公开地址（http/https 完整地址；子路径部署建议以 `/` 结尾，如 `https://user.github.io/menav/`）；填写后输出 canonical 与 `og:url`，并作为相对 `og.image` 的解析基准
+   - `og`：可选的分享卡片设置；`og.image` 为分享图，可填 http/https 绝对地址（原样输出）或 `assets/` 下的本地路径（不填默认 `assets/preview_dark.png`，构建时复制到产物）；本地图需同时配置有效的 `url`/`og.url` 才输出绝对地址，缺少站点地址或本地图文件不存在时不输出 `og:image`/`twitter:image`，`twitter:card` 降级为 `summary`，避免输出相对或失效地址；`og.url` 可覆盖 `url` 作为 canonical 与相对图片解析基准，`og.type` 默认 `website`。旧配置没有 `url`/`og` 时自动用默认值，无需迁移；形态二种子会把本地分享图收入快照资产，旧快照缺少对应图片资产时同样省略图片标签
    - `admin_url`：可选的 http/https 完整地址；静态形态配置后公开站右下角显示「管理」悬浮按钮，动态形态由构建自动使用 `MENAV_BACKEND_URL`
 
 2. **图标模式（隐私相关）**
    - `icons.mode: favicon | manual`
    - `favicon`：会请求第三方服务（Google）获取站点 favicon，失败自动回退到 Font Awesome 图标
-   - `manual`：完全使用手动 Font Awesome 图标，不发起外部请求（适合内网/离线/隐私敏感场景）
-   - `icons.region: com | cn`（默认 `com`）
+   - `manual`：使用手动 Font Awesome 图标，不请求 favicon 第三方服务；字体等其他外部请求仍取决于 `fonts` 与静态资源托管配置
+   - `icons.region: com | cn`（随包默认配置为 `cn`；配置缺省时程序回退 `com`）
      - `com`：优先使用 `gstatic.com`（国际版），失败后回退到 `gstatic.cn`（中国版）
      - `cn`：优先使用 `gstatic.cn`（中国版），失败后回退到 `gstatic.com`（国际版）
      - 说明：如果你在中国大陆且访问 gstatic.com 较慢，建议设置为 `cn` 以提升图标加载速度
@@ -133,8 +138,8 @@ MeNav 配置系统采用"完全替换"策略（不合并），按以下优先级
 
 4. **字体**
    - `fonts`：对象，用于设置全站基础字体（`body` 等）
-   - `fonts.source: css | google | system`（分别表示第三方 CSS、Google Fonts、系统字体）
-   - `fonts.cssUrl`、`fonts.family`：字符串；`fonts.weight`：字符串或数字
+   - `fonts.source: css | google | system`（分别表示第三方 CSS、Google Fonts、系统字体；未配置或为空时默认 `system`，不发起字体请求）
+   - `fonts.cssUrl`、`fonts.family`：字符串；`fonts.weight`：字符串或数字；`source: css` 需要 `cssUrl`，`source: google` 需要 `family`（缺失时不发起 Google Fonts 请求），`css`/`system` 缺省 `family` 使用系统字体栈
    - 可选 `fonts.preload: true`：用 `preload + onload` 的方式非阻塞加载外链字体 CSS（更利于首屏性能）
    - 首页副标题（渐变发光样式）使用全站基础字体（跟随 `fonts` 配置）
 
@@ -251,7 +256,7 @@ content/about.md
 
 书签与分类支持 2~4 层嵌套，用于更好组织大量站点。建议直接参考默认示例：
 
-- 多层级结构示例：[`_default/pages/bookmarks.yml`](_default/pages/bookmarks.yml)（包含2层、3层、4层结构示例）
+- 多层级结构示例：[`_default/pages/bookmarks.yml`](../config/_default/pages/bookmarks.yml)（包含2层、3层、4层结构示例）
 
 层级命名约定（自顶向下）：
 
@@ -299,7 +304,7 @@ categories:
 
 ## 配置优先级
 
-MeNav 配置系统采用"完全替换"策略：只会选择一套目录加载，不会把 `user` 与 `_default` 混合合并。
+MeNav 配置系统采用"完全替换"策略：只会选择一套目录加载，不会把 `config/user/` 与 `config/_default/` 混合合并。
 
 - 若存在 `config/user/`：只加载 `config/user/`，并**完全忽略** `config/_default/`
 - 否则：加载 `config/_default/`
@@ -390,8 +395,8 @@ categories:
 ## 最佳实践
 
 1. **目录结构**:
-   - 总是在 `user/` 目录下创建您的配置
-   - 不要直接修改 `_default/` 中的文件
+   - 总是在 `config/user/` 目录下创建您的配置
+   - 不要直接修改 `config/_default/` 中的文件
 
 2. **文件命名**:
    - 页面文件名必须与 `navigation[].id` 一致，例如 `id: tools` 对应 `pages/tools.yml`

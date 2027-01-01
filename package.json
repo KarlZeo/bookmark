@@ -1,7 +1,7 @@
 {
   "name": "menav",
-  "version": "1.4.0",
-  "description": "A personal navigation website",
+  "version": "2.0.0",
+  "description": "一键部署的个人导航站生成器，支持书签导入与自动构建，轻松整理展示您的网络收藏",
   "main": "dist-node/index.cjs",
   "exports": {
     ".": {
@@ -42,12 +42,19 @@
     "dev:astro": "node -r ./scripts/register-ts.cjs ./scripts/dev-astro.ts",
     "test:browser": "node -r ./scripts/register-ts.cjs ./scripts/test-browser.ts",
     "backend:dev": "npm --prefix workers run dev",
+    "backend:dev:local": "npm --prefix workers run dev:local",
+    "backend:setup": "node -r ./scripts/register-ts.cjs ./scripts/backend-setup.ts",
     "backend:init": "node -r ./scripts/register-ts.cjs ./scripts/backend-init.ts",
     "backend:doctor": "node -r ./scripts/register-ts.cjs ./scripts/backend-doctor.ts",
     "backend:deploy": "npm run backend:doctor && npm --prefix workers run deploy",
     "backend:deploy:test": "npm run backend:doctor -- --config wrangler.test.jsonc && npm --prefix workers run deploy:test",
     "backend:check": "npm --prefix workers run check",
+    "backend:check:configs": "node -r ./scripts/register-ts.cjs ./scripts/check-example-configs.ts",
+    "backend:verify": "node -r ./scripts/register-ts.cjs ./scripts/backend-verify.ts",
     "backend:test": "npm --prefix workers test",
+    "pages:create": "node -r ./scripts/register-ts.cjs ./scripts/pages-create.ts",
+    "pages:deploy": "node -r ./scripts/register-ts.cjs ./scripts/pages-deploy.ts",
+    "backend:export-yaml": "node -r ./scripts/register-ts.cjs ./scripts/backend-export-yaml.ts",
     "backend:seed": "node -r ./scripts/register-ts.cjs ./scripts/generate-seed.ts --output workers/.seed.json",
     "prepack": "npm run build:lib"
   },
@@ -56,9 +63,10 @@
     "website",
     "personal"
   ],
-  "author": "Your Name",
+  "author": "rbetree",
   "license": "AGPL-3.0-only",
   "dependencies": {
+    "@fortawesome/fontawesome-free": "6.7.2",
     "js-yaml": "^4.3.2",
     "markdown-it": "^14.3.3",
     "rss-parser": "^3.13.0",
@@ -78,6 +86,8 @@
   },
   "overrides": {
     "brace-expansion": "1.1.21",
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
     "esbuild": "$esbuild",
     "fast-uri": "3.1.9",
     "linkify-it": "5.0.2",
@@ -87,7 +97,7 @@
   },
   "lint-staged": {
     "**/*.js": "node ./node_modules/prettier/bin/prettier.cjs --write --ignore-unknown",
-    "**/*.{ts,mjs,cjs,html}": "node ./node_modules/prettier/bin/prettier.cjs --write --ignore-unknown",
+    "**/*.{ts,mjs,cjs,html,jsonc}": "node ./node_modules/prettier/bin/prettier.cjs --write --ignore-unknown",
     "**/*.{astro,yml,yaml,md,css}": "node ./node_modules/prettier/bin/prettier.cjs --write --ignore-unknown",
     "**/!(package-lock).json": "node ./node_modules/prettier/bin/prettier.cjs --write --ignore-unknown"
   }
