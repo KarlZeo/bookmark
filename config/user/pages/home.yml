@@ -82,10 +82,6 @@ categories:
         url: https://kp.m-team.cc/browse
         description: m-team
         icon: fas fa-icons
-      - name: nc-raw
-        url: https://ouo.si/
-        description: 推子发布站
-        icon: fas fa-icons
       - name: 蜜柑计划
         url: https://mikanani.me/Home/Classic
         description: 蜜柑计划
@@ -596,4 +592,11 @@ categories:
       - name: AniDB
         url: https://anidb.net/
         description: AniDB
+        icon: fas fa-icons
+  - name: Tools
+    icon: fas fa-tools
+    sites:
+      - name: shadowstore
+        url: https://shadowstore.dpdns.org/
+        description: Shadowrocket 开源社区资源聚合检索平台
         icon: fas fa-icons
